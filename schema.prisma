@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Dialect {
+  SIXIAN
+  DAPU
+}
+
+enum LessonCategory {
+  WORKPLACE
+  LIFE
+}
+
+enum QuizLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum QuizType {
+  LISTENING
+  ORTHOGRAPHY
+  READING
+}
+
+model User {
+  id                String          @id @default(cuid())
+  name              String
+  preferredDialect  Dialect         @default(SIXIAN)
+  streakDays        Int             @default(0)
+  lastCheckInDate   DateTime?       @db.Date
+  communityPosts    CommunityPost[]
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+}
+
+model DailyLesson {
+  id                 String          @id @default(cuid())
+  title              String          @unique
+  category           LessonCategory
+  videoUrl           String?
+  transcriptHakka    String          @db.Text
+  transcriptMandarin String          @db.Text
+  sixianAudioUrl     String?
+  dapuAudioUrl       String?
+  sixianPinyin       String          @db.Text
+  dapuPinyin         String          @db.Text
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([category])
+}
+
+model DictionaryItem {
+  id             String   @id @default(cuid())
+  mandarinKeyword String   @unique
+  hakkaWord       String
+  sixianPinyin    String
+  dapuPinyin      String
+  sixianAudioUrl  String?
+  dapuAudioUrl    String?
+  exampleSentence String   @db.Text
+  createdAt       DateTime @default(now())
+
+  @@index([mandarinKeyword])
+}
+
+model QuizQuestion {
+  id            String     @id @default(cuid())
+  level         QuizLevel  @default(INTERMEDIATE)
+  type          QuizType
+  questionText  String     @db.Text
+  options       Json
+  correctAnswer String
+  explanation   String     @db.Text
+  createdAt     DateTime   @default(now())
+
+  @@index([level, type])
+}
+
+model CommunityPost {
+  id          String   @id @default(cuid())
+  userId      String
+  content     String   @db.Text
+  streakBadge Int      @default(0)
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([userId])
+}
